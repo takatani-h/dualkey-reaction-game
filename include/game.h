@@ -8,7 +8,7 @@ enum class Winner : uint8_t { None, Key1, Key2, Draw };
 class Game {
  public:
   static constexpr uint32_t kDebounceMs = 20;
-  static constexpr uint32_t kResultHoldMs = 1000;  // 結果を最低限表示する時間
+  static constexpr uint32_t kResultHoldMs = 500;  // 結果を最低限表示する時間
 
   // delayMs: 試合を開始する場合に使う、点灯までの待ち時間。
   // 状態が変わったら true を返す。
