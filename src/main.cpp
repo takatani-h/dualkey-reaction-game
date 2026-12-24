@@ -16,7 +16,7 @@ constexpr uint8_t kLedKey2 = 0;
 constexpr uint32_t kMinDelayMs = 2000;
 constexpr uint32_t kMaxDelayMs = 6000;
 constexpr uint32_t kRefreshMs = 200;
-constexpr uint32_t kSleepAfterMs = 5 * 60 * 1000;  // 操作がないまま、スリープするまでの時間
+constexpr uint32_t kSleepAfterMs = 60 * 1000;  // 操作がないまま、スリープするまでの時間
 
 constexpr uint32_t kOff = 0x000000;
 constexpr uint32_t kWhite = 0xFFFFFF;
