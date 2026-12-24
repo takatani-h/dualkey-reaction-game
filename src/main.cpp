@@ -12,6 +12,7 @@ constexpr uint8_t kLedKey1 = 1;
 constexpr uint8_t kLedKey2 = 0;
 constexpr uint32_t kMinDelayMs = 2000;
 constexpr uint32_t kMaxDelayMs = 6000;
+constexpr uint32_t kRefreshMs = 200;
 
 constexpr uint32_t kOff = 0x000000;
 constexpr uint32_t kWhite = 0xFFFFFF;
@@ -29,27 +30,40 @@ void light(uint32_t key1, uint32_t key2) {
   leds.show();
 }
 
-void render() {
+void showLights() {
   const Winner w = game.winner();
   switch (game.state()) {
     case State::Idle:
       light(kDimRed, kDimBlue);
-      Serial.println("idle");
       break;
     case State::Waiting:
       light(kOff, kOff);
-      Serial.println("waiting");
       break;
     case State::Go:
       light(kWhite, kWhite);
-      Serial.println("go");
       break;
     case State::Result:
       light(w != Winner::Key2 ? kRed : kOff, w != Winner::Key1 ? kBlue : kOff);
+      break;
+  }
+}
+
+void logState() {
+  const Winner w = game.winner();
+  switch (game.state()) {
+    case State::Idle:
+      Serial.println("idle");
+      break;
+    case State::Waiting:
+      Serial.println("waiting");
+      break;
+    case State::Go:
+      Serial.println("go");
+      break;
+    case State::Result:
       Serial.printf("winner=%s foul=%u reaction=%lums\n",
                     w == Winner::Draw ? "draw" : w == Winner::Key1 ? "key1(red)" : "key2(blue)",
-                    game.foul(),
-                    static_cast<unsigned long>(game.reactionMs()));
+                    game.foul(), static_cast<unsigned long>(game.reactionMs()));
       break;
   }
 }
@@ -63,13 +77,21 @@ void setup() {
   digitalWrite(kPinLedPower, HIGH);
   delay(10);
   leds.begin();
-  render();
+  showLights();
+  logState();
 }
 
 void loop() {
+  static uint32_t lastShown = 0;
   if (game.update(millis(), digitalRead(kPinKey1) == LOW, digitalRead(kPinKey2) == LOW,
                   kMinDelayMs + esp_random() % (kMaxDelayMs - kMinDelayMs + 1))) {
-    render();
+    showLights();
+    logState();
+    lastShown = millis();
+  } else if (millis() - lastShown >= kRefreshMs) {
+    // 電源投入直後は LED の電源が安定せず、色の送信を取りこぼすことがあるため送り直す。
+    showLights();
+    lastShown = millis();
   }
   // 動作確認用: '?' を受け取ったら現在の状態を返す。
   if (Serial.available() && Serial.read() == '?') {
