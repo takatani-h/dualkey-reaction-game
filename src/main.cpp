@@ -46,8 +46,9 @@ void render() {
       break;
     case State::Result:
       light(w != Winner::Key2 ? kRed : kOff, w != Winner::Key1 ? kBlue : kOff);
-      Serial.printf("winner=%s reaction=%lums\n",
+      Serial.printf("winner=%s foul=%u reaction=%lums\n",
                     w == Winner::Draw ? "draw" : w == Winner::Key1 ? "key1(red)" : "key2(blue)",
+                    game.foul(),
                     static_cast<unsigned long>(game.reactionMs()));
       break;
   }

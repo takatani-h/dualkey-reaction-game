@@ -64,13 +64,48 @@ void same_sample_is_draw() {
   s.run(1, true, true);
   WINNER(s, Draw);
 }
-void held_key_does_not_win() {
+void early_press_loses() {
+  Sim a, b;
+  a.startMatch();
+  a.run(1, true, false);
+  STATE(a, Result);
+  WINNER(a, Key2);
+  TEST_ASSERT_TRUE(a.g.foul());
+  a.run(5000, false, true);  // 後から相手が押しても結果は変わらない
+  STATE(a, Result);
+  WINNER(a, Key2);
+  b.startMatch();
+  b.run(1, false, true);
+  WINNER(b, Key1);
+}
+void simultaneous_early_press_is_draw() {
   Sim s;
   s.startMatch();
-  s.run(3100, true, false);
-  STATE(s, Go);
   s.run(1, true, true);
-  WINNER(s, Key2);
+  WINNER(s, Draw);
+  TEST_ASSERT_TRUE(s.g.foul());
+}
+void start_press_and_release_bounce_is_not_foul() {
+  Sim s;
+  s.run(50, false, false);
+  s.run(50, true, true);
+  s.run(200, true, false);  // 片方だけ先に離す
+  s.run(5, false, false);
+  s.run(2, true, false);  // 離したときのチャタリング
+  s.run(50, false, false);
+  STATE(s, Waiting);
+}
+void foul_is_cleared_in_next_match() {
+  Sim s;
+  s.startMatch();
+  s.run(1, true, false);
+  s.run(1100, false, false);
+  s.toGo();
+  STATE(s, Go);
+  TEST_ASSERT_FALSE(s.g.foul());
+  s.run(1, true, false);
+  WINNER(s, Key1);
+  TEST_ASSERT_FALSE(s.g.foul());
 }
 void result_needs_release_before_next_match() {
   Sim s;
@@ -90,7 +125,10 @@ int main() {
   RUN_TEST(delay_does_not_begin_until_released);
   RUN_TEST(first_key_wins);
   RUN_TEST(same_sample_is_draw);
-  RUN_TEST(held_key_does_not_win);
+  RUN_TEST(early_press_loses);
+  RUN_TEST(simultaneous_early_press_is_draw);
+  RUN_TEST(start_press_and_release_bounce_is_not_foul);
+  RUN_TEST(foul_is_cleared_in_next_match);
   RUN_TEST(result_needs_release_before_next_match);
   return UNITY_END();
 }

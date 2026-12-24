@@ -39,6 +39,14 @@ class Game {
           since_ = now;
           return false;
         }
+        // 点灯前に押したらお手つき。相手の勝ちにする。
+        if (hit1 || hit2) {
+          foul_ = true;
+          winner_ = hit1 && hit2 ? Winner::Draw : hit1 ? Winner::Key2 : Winner::Key1;
+          reaction_ = 0;
+          enter(State::Result, now);
+          return true;
+        }
         if (now - since_ >= delay_) {
           enter(State::Go, now);
           return true;
@@ -57,6 +65,7 @@ class Game {
 
   State state() const { return state_; }
   Winner winner() const { return winner_; }
+  bool foul() const { return foul_; }
   uint32_t reactionMs() const { return reaction_; }
 
  private:
@@ -82,12 +91,16 @@ class Game {
     state_ = s;
     since_ = now;
     released_ = false;
-    if (s == State::Waiting) winner_ = Winner::None;
+    if (s == State::Waiting) {
+      winner_ = Winner::None;
+      foul_ = false;
+    }
   }
 
   Key key1_, key2_;
   State state_ = State::Idle;
   Winner winner_ = Winner::None;
   bool released_ = false;
+  bool foul_ = false;
   uint32_t since_ = 0, delay_ = 0, reaction_ = 0;
 };
