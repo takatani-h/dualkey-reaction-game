@@ -34,9 +34,9 @@ Key1 はストラップ穴から遠い側、Key2 は近い側。
 | --- | --- | --- |
 | Key1 / Key2 | 0 / 17 | 押すと LOW |
 | LED 信号 | 21 | WS2812B 2個。Key1 が LED 1、Key2 が LED 0 |
-| LED 電源 | 40 | HIGH で有効 |
+| LED 電源 | 40 | LOW で有効（公式サンプルの HIGH では十分に ON にならない） |
 
-出典：[公式資料](https://docs.m5stack.com/en/chain/Chain_DualKey)、[公式ファームウェア](https://github.com/m5stack/M5DualKey-UserDemo)（LED の並び）
+出典：[公式資料](https://docs.m5stack.com/en/chain/Chain_DualKey)、[公式ファームウェア](https://github.com/m5stack/M5DualKey-UserDemo)（LED の並びと電源制御）
 
 ## ビルドとテスト（WSL）
 
@@ -58,7 +58,7 @@ uv.exe tool run esptool --chip esp32s3 --port COM3 --after watchdog-reset write-
 
 接続できない場合は、スイッチを中央にし、Key1 を押しながら USB を挿してダウンロードモードにする。
 
-シリアル（115200 bps）には状態の変化、勝者、反応時間が出る。`?` を送ると現在の状態を返す。
+シリアル（115200 bps）には状態の変化、勝者、反応時間が出る。`?` を送ると、現在の状態と電池電圧（`battery`）、USB 電圧（`vbus`）、充電状態（`charge`：約1650 mV で充電中、約2200 mV で満充電）、直近の合図中の電池電圧の最低値（`goMin`）などを返す。
 
 ## 現状
 

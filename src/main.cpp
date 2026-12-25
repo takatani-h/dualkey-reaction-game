@@ -9,10 +9,17 @@
 constexpr uint8_t kPinKey1 = 0;   // ストラップ穴から遠い側
 constexpr uint8_t kPinKey2 = 17;  // ストラップ穴に近い側
 constexpr uint8_t kPinLed = 21;
+// P チャネル MOSFET を駆動するため LOW で ON。公式サンプルの HIGH では十分に ON にならず、
+// 電池駆動で白の色が崩れる（回路図と公式ファームウェアで確認）。
 constexpr uint8_t kPinLedPower = 40;
+constexpr uint8_t kLedPowerOn = LOW;
+constexpr uint8_t kLedPowerOff = HIGH;
 // LED の並びはキー番号と逆（公式ファームウェア M5DualKey-UserDemo で確認）。
 constexpr uint8_t kLedKey1 = 1;
 constexpr uint8_t kLedKey2 = 0;
+constexpr uint8_t kPinVbus = 2;
+constexpr uint8_t kPinCharge = 9;
+constexpr uint8_t kPinBattery = 10;
 constexpr uint32_t kMinDelayMs = 2000;
 constexpr uint32_t kMaxDelayMs = 6000;
 constexpr uint32_t kRefreshMs = 200;
@@ -27,6 +34,10 @@ constexpr uint32_t kDimBlue = 0x000018;
 
 Adafruit_NeoPixel leds(2, kPinLed, NEO_GRB + NEO_KHZ800);
 Game game;
+unsigned long goBatteryMinMv = 0;  // 直近の合図（白点灯）中の電池電圧の最低値。0 は未計測
+
+// 分圧された電圧を元に戻す（倍率は公式サンプルの値）。
+unsigned long readDividedMv(uint8_t pin) { return analogReadMilliVolts(pin) * 151 / 100; }
 
 void light(uint32_t key1, uint32_t key2) {
   leds.setPixelColor(kLedKey1, key1);
@@ -77,7 +88,7 @@ void enterSleep() {
   Serial.println("sleep");
   light(kOff, kOff);
   delay(10);
-  digitalWrite(kPinLedPower, LOW);
+  digitalWrite(kPinLedPower, kLedPowerOff);
   gpio_hold_en(static_cast<gpio_num_t>(kPinLedPower));
   gpio_deep_sleep_hold_en();
 
@@ -102,7 +113,7 @@ void setup() {
   pinMode(kPinKey1, INPUT_PULLUP);
   pinMode(kPinKey2, INPUT_PULLUP);
   pinMode(kPinLedPower, OUTPUT);
-  digitalWrite(kPinLedPower, HIGH);
+  digitalWrite(kPinLedPower, kLedPowerOn);
   delay(10);
   leds.begin();
   showLights();
@@ -125,11 +136,20 @@ void loop() {
     showLights();
     lastShown = millis();
   }
+  static uint32_t lastSampled = 0;
+  if (game.state() == State::Waiting) goBatteryMinMv = 0;
+  if (game.state() == State::Go && millis() - lastSampled >= 10) {
+    lastSampled = millis();
+    const unsigned long mv = readDividedMv(kPinBattery);
+    if (goBatteryMinMv == 0 || mv < goBatteryMinMv) goBatteryMinMv = mv;
+  }
   // 動作確認用: '?' を受け取ったら現在の状態を返す。
   if (Serial.available() && Serial.read() == '?') {
-    Serial.printf("state=%u key1=%u key2=%u wake=%d uptime=%lums\n", static_cast<unsigned>(game.state()),
+    Serial.printf("state=%u key1=%u key2=%u wake=%d uptime=%lums reset=%d battery=%lumV vbus=%lumV charge=%lumV goMin=%lumV\n", static_cast<unsigned>(game.state()),
                   down1, down2,
-                  static_cast<int>(esp_sleep_get_wakeup_cause()), millis());
+                  static_cast<int>(esp_sleep_get_wakeup_cause()), millis(),
+                  static_cast<int>(esp_reset_reason()), readDividedMv(kPinBattery), readDividedMv(kPinVbus),
+                  static_cast<unsigned long>(analogReadMilliVolts(kPinCharge)), goBatteryMinMv);
   }
   if (millis() - lastActive >= kSleepAfterMs) enterSleep();
 }
